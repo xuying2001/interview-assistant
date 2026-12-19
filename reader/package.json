@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@gutenye/ocr-models": "1.4.2",
+    "onnxruntime-web": "1.20.1",
+    "pdfjs-dist": "4.10.38"
+  }
+}

@@ -1,0 +1,52 @@
+name: Publish interview assistant
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install locked OCR and PDF dependencies
+        run: npm ci --prefix reader --ignore-scripts --no-audit --no-fund
+      - name: Bundle local recognition files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site/reader
+          r=reader/node_modules
+          cp "$r"/@gutenye/ocr-models/assets/{ch_PP-OCRv4_det_infer.onnx,ch_PP-OCRv4_rec_infer.onnx,ppocr_keys_v1.txt} site/reader/
+          cp "$r"/onnxruntime-web/dist/{ort.wasm.min.mjs,ort-wasm-simd-threaded.mjs,ort-wasm-simd-threaded.wasm} site/reader/
+          cp "$r"/pdfjs-dist/legacy/build/{pdf.min.mjs,pdf.worker.min.mjs} site/reader/
+          cp -R "$r"/pdfjs-dist/{cmaps,standard_fonts} site/reader/
+          cp "$r"/pdfjs-dist/LICENSE site/reader/PDF-LICENSE.txt
+          if test -f "$r"/@gutenye/ocr-models/LICENSE; then cp "$r"/@gutenye/ocr-models/LICENSE site/reader/OCR-LICENSE.txt; fi
+          cd site
+          sha256sum --check ../reader/assets.sha256
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
