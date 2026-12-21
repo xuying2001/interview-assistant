@@ -1,7 +1,7 @@
 // This repository already contains the compiled app. Only the local OCR and
 // PDF runtimes are assembled here. Do not copy the repository or node_modules.
 import { createHash } from 'node:crypto'
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -47,5 +47,10 @@ for (const folder of ['cmaps', 'standard_fonts']) {
 copyFileSync(join(pdf, 'LICENSE'), join(target, 'PDF-LICENSE.txt'))
 if (existsSync(join(models, 'LICENSE'))) {
   copyFileSync(join(models, 'LICENSE'), join(target, 'OCR-LICENSE.txt'))
+}
+// EdgeOne direct uploads support response headers but skip install/build.
+if (process.argv.includes('--direct')) {
+  const { headers } = JSON.parse(readFileSync(join(root, 'edgeone.json'), 'utf8'))
+  writeFileSync(join(output, 'edgeone.json'), JSON.stringify({ headers }, null, 2) + '\n')
 }
 console.log('Ready to publish site/ with verified JS, CSS and OCR/PDF resources.')

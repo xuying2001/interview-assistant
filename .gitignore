@@ -1,4 +1,5 @@
 /reader/node_modules/
 /site/reader/
+/site/edgeone.json
 .env
 .env.*

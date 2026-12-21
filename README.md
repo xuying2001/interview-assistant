@@ -28,7 +28,9 @@
 
 项目已经编译。发布入口是 `site/index.html`，它通过 `./assets/` 读取同目录下的脚本和样式。根目录的 `index.html` 仅在误发布整个仓库时跳到 `./site/`。请勿把 `site/index.html` 单独复制到仓库根目录，也不要手改带哈希的文件名。
 
-构建脚本核对首页引用，并按 `reader/assets.sha256` 校验识别组件，将图片识别和 PDF 阅读所需文件放进 `site/reader/`。如需直接上传静态 ZIP，在根目录依次运行以上安装和构建命令，压缩 `site/` **里面的文件**，确保 ZIP 第一层包含 `index.html`、`assets/`、`reader/`。请勿上传整个 Git 仓库或 `node_modules/`。
+构建脚本核对首页引用，并按 `reader/assets.sha256` 校验识别组件，将图片识别和 PDF 阅读所需文件放进 `site/reader/`。保留 `edgeone.json` 中的响应头规则。浏览器要求 `read-image.mjs` 和 `reader/*.mjs` 使用 JavaScript 类型，即使请求成功，返回 `application/octet-stream` 也会阻止解析。
+
+如需[直接上传静态 ZIP](https://pages.edgeone.ai/zh/document/direct-upload)，在根目录依次运行以上安装和构建命令，再运行 `node prepare-site.mjs --direct`，压缩 `site/` **里面的文件**。此模式将仅含响应头的配置放进输出目录。请确保 ZIP 第一层包含 `index.html`、`assets/`、`reader/` 和 `edgeone.json`。请勿上传整个 Git 仓库或 `node_modules/`。
 
 验收时从域名根地址打开首页，进入模拟面试后刷新 `/#2`。页面使用哈希路由，无需额外重写。若出现加载提示持续不消失，请确认对应版本的 JS 和 CSS 请求都返回 200，且返回内容与文件类型相符。参考 [EdgeOne 构建指南](https://pages.edgeone.ai/zh/document/build-guide) 和 [配置文件说明](https://pages.edgeone.ai/zh/document/edgeone-json)。
 
