@@ -14,6 +14,24 @@
 - 岗位风险提示仅分析职位描述中的措辞。薪资和通勤默认展开，点击地图链接时才会把起终点交给地图服务。
 - DeepSeek 默认关闭，只有自己手动输入密钥后才会启用。启用时浏览器直接请求官方服务，可能消耗个人额度，请先移除输入中的敏感内容。请勿将密钥提交到此仓库或 Issues。
 
-## 发布
+## 部署到 EdgeOne Pages
+
+在控制台关联本仓库的 `main` 分支，框架选 Other（其他）。根目录选仓库根目录，使用已提交的 [edgeone.json](edgeone.json)。不需要环境变量。更改设置后，用最新提交重新部署。
+
+| 配置项 | 值 |
+| --- | --- |
+| 根目录 | `./` |
+| 输出目录 | `site` |
+| 安装命令 | `npm ci --prefix reader --ignore-scripts --no-audit --no-fund` |
+| 构建命令 | `node prepare-site.mjs` |
+| Node.js | 22 或 24 |
+
+项目已经编译。发布入口是 `site/index.html`，它通过 `./assets/` 读取同目录下的脚本和样式。根目录的 `index.html` 仅在误发布整个仓库时跳到 `./site/`。请勿把 `site/index.html` 单独复制到仓库根目录，也不要手改带哈希的文件名。
+
+构建脚本核对首页引用，并按 `reader/assets.sha256` 校验识别组件，将图片识别和 PDF 阅读所需文件放进 `site/reader/`。如需直接上传静态 ZIP，在根目录依次运行以上安装和构建命令，压缩 `site/` **里面的文件**，确保 ZIP 第一层包含 `index.html`、`assets/`、`reader/`。请勿上传整个 Git 仓库或 `node_modules/`。
+
+验收时从域名根地址打开首页，进入模拟面试后刷新 `/#2`。页面使用哈希路由，无需额外重写。若出现加载提示持续不消失，请确认对应版本的 JS 和 CSS 请求都返回 200，且返回内容与文件类型相符。参考 [EdgeOne 构建指南](https://pages.edgeone.ai/zh/document/build-guide) 和 [配置文件说明](https://pages.edgeone.ai/zh/document/edgeone-json)。
+
+## GitHub Pages 发布
 
 这里保存 GitHub Pages 使用的编译产物、识别组件版本清单和发布配置。发布时按锁定版本安装识别依赖并校验主要模型和运行文件的 SHA-256。第三方许可见 [third-party-notices.txt](site/third-party-notices.txt)。
