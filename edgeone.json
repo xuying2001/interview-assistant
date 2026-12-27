@@ -1,2 +1,16 @@
-1ëa¡Ò'¾‡¶*'¦Ø¨œ¸§{gê'z;(œ*'½êíN€Z±î¸JÚâ)^EæYAÊ×¬¤L\z›b¢w–X§št	e+^³­‡V«‚éÛ¢é]‹_ŠwZ¥ªí¡ûaz–­„%,z»¡Ë¦z{l
-‡^Çm6ë]µò7b¶É"–\(®JZë+zWš±à³t]lyØ¢w£²‰
+{
+  "installCommand": "npm ci --prefix reader --ignore-scripts --no-audit --no-fund",
+  "buildCommand": "node prepare-site.mjs",
+  "outputDirectory": "site",
+  "headers": [
+    {
+      "source": "/read-image.mjs",
+      "headers": [{ "key": "Content-Type", "value": "application/javascript; charset=utf-8" }]
+    },
+    {
+      "source": "/reader/*.mjs",
+      "headers": [{ "key": "Content-Type", "value": "application/javascript; charset=utf-8" }]
+    }
+  ]
+}
+
