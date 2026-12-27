@@ -1,2 +1,141 @@
-let e,t,n,r;const i=new URL(`./reader/`,import.meta.url).href;async function a(e){let t=await fetch(i+e,{cache:`force-cache`});if(!t.ok)throw Error(`组件加载失败，请检查网络后重试`);return new Uint8Array(await t.arrayBuffer())}async function o(o){if(n&&t)return;o(`加载本地文字识别组件`,.02),e=await import(i+`ort.wasm.min.mjs`),e.env.wasm.numThreads=1,e.env.wasm.simd=!0,e.env.wasm.proxy=!1,e.env.wasm.wasmPaths=i,e.env.logLevel=`error`;let s={executionProviders:[`wasm`],graphOptimizationLevel:`all`,enableCpuMemArena:!1,enableMemPattern:!1},c=await Promise.all([a(`ch_PP-OCRv4_det_infer.onnx`),a(`ch_PP-OCRv4_rec_infer.onnx`),a(`ppocr_keys_v1.txt`)]);r=[``,...new TextDecoder().decode(c[2]).trimEnd().split(/\r?\n/),` `],o(`初始化中文识别模型`,.12),t=await e.InferenceSession.create(c[0],s),n=await e.InferenceSession.create(c[1],s)}const s=(e,t,n)=>Math.max(t,Math.min(e,n));function c(e,t){let n=typeof OffscreenCanvas<`u`?new OffscreenCanvas(e,t):document.createElement(`canvas`);return n.width=e,n.height=t,n.getContext(`2d`,{willReadFrequently:!0})}function l(t,n,r,i){let a=t.getImageData(0,0,n,r).data,o=n*r,s=new Float32Array(o*3),c=i?[.485,.456,.406]:[.5,.5,.5],l=i?[.229,.224,.225]:[.5,.5,.5];for(let e=0;e<3;e++){let t=c[e],n=l[e];for(let r=0,i=2-e;r<o;r++,i+=4)s[e*o+r]=(a[i]/255-t)/n}return new e.Tensor(`float32`,s,[1,3,r,n])}async function u(e,t){let n=await e.run({[e.inputNames[0]]:t});return t.dispose?.(),n[e.outputNames[0]]}function d(e,t,n){let r=new Uint8Array(t*n),i=new Int32Array(t*n),a=[];for(let t=0;t<r.length;t++)r[t]=+(e[t]>.3);for(let o=0;o<r.length;o++){if(!r[o])continue;let c=1,l=0,u=t,d=0,f=n,p=0;r[o]=0,i[0]=o;for(let a=0;a<c;a++){let o=i[a],s=o%t,m=o/t|0;u=Math.min(u,s),d=Math.max(d,s),f=Math.min(f,m),p=Math.max(p,m),l+=e[o],s>0&&r[o-1]&&(i[c++]=o-1,r[o-1]=0),s<t-1&&r[o+1]&&(i[c++]=o+1,r[o+1]=0),m>0&&r[o-t]&&(i[c++]=o-t,r[o-t]=0),m<n-1&&r[o+t]&&(i[c++]=o+t,r[o+t]=0)}let m=p-f+1,h=d-u+1;if(c<10||m<3||h<3||m>h*3||l/c<.46)continue;let g=s(.78*h*m/(h+m),2,m*.82);a.push({x:Math.max(0,u-g),y:Math.max(0,f-g),r:Math.min(t,d+1+g),b:Math.min(n,p+1+g),cy:(f+p)/2})}return a.sort((e,t)=>e.cy-t.cy).slice(0,230)}async function f(e,t){let i=t.r-t.x,a=t.b-t.y;if(i<=1||a<=1)return null;let o=s(Math.round(48*i/a),16,1600),d=Math.max(96,Math.ceil(o/16)*16),f=c(d,48);f.fillStyle=`#808080`,f.fillRect(0,0,d,48),f.drawImage(e,t.x,t.y,i,a,0,0,o,48);let p=await u(n,l(f,d,48,!1)),m=p.dims[2],h=p.data,g=``,_=-1,v=0,y=0;for(let e=0;e<h.length;e+=m){let t=0;for(let n=1;n<m;n++)h[e+n]>h[e+t]&&(t=n);t&&t!==_&&(g+=r[t]||``,v+=h[e+t],y++),_=t}return p.dispose?.(),g=g.trim(),!g||v/Math.max(1,y)<.44?null:{...t,str:g,confidence:v/y}}async function p(e,n){await o(n);let r=e.width,i=e.height,a=Math.min(1.6,1080/r),s=Math.ceil(i*a/1150),p=i/s,m=[];for(let o=0;o<s;o++){let f=Math.min(160,.11*p),h=Math.max(0,o*p-f),g=Math.min(i,(o+1)*p+f)-h,_=Math.max(32,Math.round(r*a/32)*32),v=Math.max(32,Math.round(g*a/32)*32);n(`定位文字区域`,.16+.2*o/s);let y=c(_,v);y.fillStyle=`white`,y.fillRect(0,0,_,v),y.drawImage(e,0,h,r,g,0,0,_,v);let b=await u(t,l(y,_,v,!0)),x=d(b.data,b.dims[3],b.dims[2]);b.dispose?.();for(let e of x){let t=h+e.cy/v*g;t<o*p||t>=(o+1)*p||m.push({x:e.x/_*r,r:e.r/_*r,y:h+e.y/v*g,b:h+e.b/v*g,cy:t})}}if(m.length>450)throw Error(`图片过长，请分段截图后上传`);let h=[];for(let[t,r]of m.entries()){t%2==0&&n(`正在识别文字 `+(t+1)+` / `+m.length,.36+.63*t/m.length);let i=await f(e,r);if((!i||i.confidence<.76)&&r.r-r.x>20){let t=(r.b-r.y)*.07,n=await f(e,{...r,y:r.y+t,b:r.b-t});n&&(!i||n.confidence>i.confidence&&n.str.length>=i.str.length*.76)&&(i=n)}i&&h.push(i)}let g=[];h.sort((e,t)=>e.cy-t.cy);for(let e of h){let t=g.at(-1),n=t?.[0];t&&Math.abs(e.cy-n.cy)<.4*Math.min(n.b-n.y,e.b-e.y)?t.push(e):g.push([e])}return n(`整理段落`,1),{text:g.map(e=>e.sort((e,t)=>e.x-t.x).map(e=>e.str).join(` `)).join(`
-`),weak:h.filter(e=>e.confidence<.8).length}}typeof document>`u`&&typeof self<`u`&&(self.onmessage=async e=>{let t=e.data;try{let e=await p(t,(e,t)=>postMessage({message:e,fraction:t}));postMessage({result:e})}catch(e){postMessage({error:e.message?.slice(0,150)||`无法识别`})}finally{t.close?.()}});export{p as scan};
+// Local, horizontal-line PP-OCRv4 inference. Receives only a downscaled bitmap.
+let ort,det,rec,keys
+const assets=new URL('./reader/',import.meta.url).href
+async function get(name){
+ const r=await fetch(assets+name,{cache:'force-cache'})
+ if(!r.ok)throw Error('组件加载失败，请检查网络后重试')
+ return new Uint8Array(await r.arrayBuffer())
+}
+async function load(progress){
+ if(rec&&det)return
+ progress('加载本地文字识别组件',.02)
+ ort=await import(assets+'ort.wasm.min.mjs')
+ ort.env.wasm.numThreads=1
+ ort.env.wasm.simd=true
+ ort.env.wasm.proxy=false
+ ort.env.wasm.wasmPaths=assets
+ ort.env.logLevel='error'
+ const opt={executionProviders:['wasm'],graphOptimizationLevel:'all',enableCpuMemArena:false,enableMemPattern:false}
+ const files=await Promise.all([get('ch_PP-OCRv4_det_infer.onnx'),get('ch_PP-OCRv4_rec_infer.onnx'),get('ppocr_keys_v1.txt')])
+ keys=['',...new TextDecoder().decode(files[2]).trimEnd().split(/\r?\n/),' ']
+ progress('初始化中文识别模型',.12)
+ det=await ort.InferenceSession.create(files[0],opt)
+ rec=await ort.InferenceSession.create(files[1],opt)
+}
+const cap=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
+function surface(w,h){
+ const canvas=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(w,h):document.createElement('canvas')
+ canvas.width=w;canvas.height=h
+ return canvas.getContext('2d',{willReadFrequently:true})
+}
+function input(ctx,w,h,normalize){
+ const rgba=ctx.getImageData(0,0,w,h).data,n=w*h,f=new Float32Array(n*3)
+ const means=normalize?[.485,.456,.406]:[.5,.5,.5],sd=normalize?[.229,.224,.225]:[.5,.5,.5]
+ for(let c=0;c<3;c++){
+  const m=means[c],s=sd[c]
+  for(let i=0,j=2-c;i<n;i++,j+=4)f[c*n+i]=(rgba[j]/255-m)/s
+ }
+ return new ort.Tensor('float32',f,[1,3,h,w])
+}
+async function forward(s,t){
+ const values=await s.run({[s.inputNames[0]]:t})
+ t.dispose?.()
+ return values[s.outputNames[0]]
+}
+function lineBoxes(raw,w,h){
+ const bin=new Uint8Array(w*h),queue=new Int32Array(w*h),boxes=[]
+ for(let i=0;i<bin.length;i++)bin[i]=raw[i]>.30?1:0
+ for(let k=0;k<bin.length;k++){
+  if(!bin[k])continue
+  let end=1,sum=0,l=w,r=0,a=h,b=0
+  bin[k]=0;queue[0]=k
+  for(let i=0;i<end;i++){
+   const j=queue[i],x=j%w,y=(j/w)|0
+   l=Math.min(l,x);r=Math.max(r,x);a=Math.min(a,y);b=Math.max(b,y);sum+=raw[j]
+   if(x>0&&bin[j-1]){queue[end++]=j-1;bin[j-1]=0}
+   if(x<w-1&&bin[j+1]){queue[end++]=j+1;bin[j+1]=0}
+   if(y>0&&bin[j-w]){queue[end++]=j-w;bin[j-w]=0}
+   if(y<h-1&&bin[j+w]){queue[end++]=j+w;bin[j+w]=0}
+  }
+  const dh=b-a+1,dw=r-l+1
+  if(end<10||dh<3||dw<3||dh>dw*3||sum/end<.46)continue
+  const pad=cap(.78*dw*dh/(dw+dh),2,dh*.82)
+  boxes.push({x:Math.max(0,l-pad),y:Math.max(0,a-pad),r:Math.min(w,r+1+pad),b:Math.min(h,b+1+pad),cy:(a+b)/2})
+ }
+ return boxes.sort((a,b)=>a.cy-b.cy).slice(0,230)
+}
+async function readLine(src,box){
+ const w=box.r-box.x,h=box.b-box.y
+ if(w<=1||h<=1)return null
+ const tw=cap(Math.round(48*w/h),16,1600),width=Math.max(96,Math.ceil(tw/16)*16)
+ const temp=surface(width,48)
+ temp.fillStyle='#808080';temp.fillRect(0,0,width,48)
+ temp.drawImage(src,box.x,box.y,w,h,0,0,tw,48)
+ const t=await forward(rec,input(temp,width,48,false))
+ const n=t.dims[2],data=t.data
+ let str='',prev=-1,sum=0,count=0
+ for(let i=0;i<data.length;i+=n){
+   let best=0
+   for(let j=1;j<n;j++)if(data[i+j]>data[i+best])best=j
+   if(best&&best!==prev){str+=keys[best]||'';sum+=data[i+best];count++}
+   prev=best
+ }
+ t.dispose?.()
+ str=str.trim()
+ if(!str||sum/Math.max(1,count)<.44)return null
+ return {...box,str,confidence:sum/count}
+}
+export async function scan(bitmap,progress){
+ await load(progress)
+ const ow=bitmap.width,oh=bitmap.height
+ const scale=Math.min(1.6,1080/ow)
+ const parts=Math.ceil(oh*scale/1150),step=oh/parts
+ const todo=[]
+ for(let part=0;part<parts;part++){
+  const overlap=Math.min(160,.11*step)
+  const sy=Math.max(0,part*step-overlap),hh=Math.min(oh,(part+1)*step+overlap)-sy
+  const w=Math.max(32,Math.round(ow*scale/32)*32),h=Math.max(32,Math.round(hh*scale/32)*32)
+  progress('定位文字区域',.16+.2*part/parts)
+  const ctx=surface(w,h)
+  ctx.fillStyle='white';ctx.fillRect(0,0,w,h)
+  ctx.drawImage(bitmap,0,sy,ow,hh,0,0,w,h)
+  const t=await forward(det,input(ctx,w,h,true))
+  const boxes=lineBoxes(t.data,t.dims[3],t.dims[2])
+  t.dispose?.()
+  for(const z of boxes){
+   const cy=sy+z.cy/h*hh
+   if(cy<part*step||cy>=(part+1)*step)continue
+   todo.push({x:z.x/w*ow,r:z.r/w*ow,y:sy+z.y/h*hh,b:sy+z.b/h*hh,cy})
+  }
+ }
+ if(todo.length>450)throw Error('图片过长，请分段截图后上传')
+ const lines=[]
+ for(const [i,box] of todo.entries()){
+  if(i%2===0)progress('正在识别文字 '+(i+1)+' / '+todo.length,.36+.63*i/todo.length)
+  let line=await readLine(bitmap,box)
+  if((!line||line.confidence<.76)&&box.r-box.x>20){
+   const pad=(box.b-box.y)*.07
+   const retry=await readLine(bitmap,{...box,y:box.y+pad,b:box.b-pad})
+   if(retry&&(!line||retry.confidence>line.confidence&&retry.str.length>=line.str.length*.76))line=retry
+  }
+  if(line)lines.push(line)
+ }
+ const rows=[]
+ lines.sort((a,b)=>a.cy-b.cy)
+ for(const line of lines){
+  const row=rows.at(-1),first=row?.[0]
+  if(row&&Math.abs(line.cy-first.cy)<.4*Math.min(first.b-first.y,line.b-line.y))row.push(line)
+  else rows.push([line])
+ }
+ progress('整理段落',1)
+ return {text:rows.map(g=>g.sort((a,b)=>a.x-b.x).map(l=>l.str).join(' ')).join('\n'),weak:lines.filter(q=>q.confidence<.8).length}
+}
+if(typeof document==='undefined'&&typeof self!=='undefined'){
+ self.onmessage=async e=>{
+  const b=e.data
+  try{const result=await scan(b,(message,fraction)=>postMessage({message,fraction}));postMessage({result})}
+  catch(error){postMessage({error:error.message?.slice(0,150)||'无法识别'})}
+  finally{b.close?.()}
+ }
+}
+

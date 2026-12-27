@@ -1,49 +1,33 @@
-# 面试助手 V3.1
+# 面试助手 V3.1 · 游客版
 
-移动端中文求职模拟器，支持桌面运维工程师和平面设计师。[公开体验 V3.1](https://xuying2001.github.io/interview-assistant/)。本目录是私有源码，包含部署脚本和回归测试。
+[进入面试助手](https://xuying2001.github.io/interview-assistant/)
 
-**使用、升级、发布与回滚请读 [V2 交付与配置](V2-交付与配置.md)。**
+在页面标题旁切换桌面运维工程师或平面设计师。两个职业的档案、题库和进度分开保存。简单和高难从首次使用就可以选择。
 
-## 运行
+每轮 4–10 道主问题，随机追问 0–3 次。前三轮累计满分依次为 50、70、90 分，简单模式过线比例 85%，高难 90%。反问和谈薪各占 5 分。完成三轮及反问谈薪，累计达到 90 分记为优秀通关。
 
-建议 Node.js 24，最低 22.13。Windows PowerShell 执行以下命令。
+本机自动保存。换设备前请到个人中心打开存档管理，导出备份。此游客站不提供账号和云端服务。每次更新使用同一个地址和浏览器可继续读取该站点存档。
 
-```powershell
-npm.cmd ci
-npm.cmd test
-npm.cmd run build
-.\preview.cmd
-```
+图片和 PDF 在设备上处理。模拟面试和智能分析需要手动输入自己的模型 API 配置，支持 DeepSeek 或其他 OpenAI 兼容接口。企业查询仅在 DeepSeek 配置下发送公司名和公开检索词，打开地图会提交起终点。密钥只保留在页面内存，不进入存档和构建产物。不要上传或发布自己的备份和个人材料。
 
-[打开本机练习室](http://localhost:47219/)。也可以运行 `npm run dev` 做界面开发。企业查询使用 `server.mjs` 或独立后端，Vite 开发服务器不提供该接口。
+此仓库只包含编译后的网站和识别组件版本清单。推送到 main 后通过 GitHub Actions 校验识别资源并部署 Pages。
 
-## 练习流程
+## 部署到 EdgeOne Pages
 
-1. 在标题旁切换职业，粘贴 JD 或上传截图，个人中心可上传简历、核对档案和准备项目案例。
-2. 简单和高难从第一天就能选择。每轮随机 4–10 道主问题，0–3 次追问。简单模式不限时，高难默认思考 15 秒、回答 75 秒。
-3. 单题合并主答与全部追问，按六项计分。前三轮累计满分 50、70、90，简单与高难分别按 85% 和 90% 晋级。反问、谈薪各 5 分。完整场 90 分记为优秀通关。跳过不计分，全跳无法晋级。
-4. 复盘查看原话、依据与改答建议，可重练低分题。反问和谈薪是第四轮独立记录，不生成随机录用剧情。回答中发现的经历事实先待确认，表达问题会自动沉淀到个人档案。
-5. 本机自动保存，云档仅在用户确认后传输。模拟面试和智能分析需要用户在当前页面输入自己的 API。支持 DeepSeek 及其他 OpenAI 兼容接口，密钥不写入存档或构建产物。
+在控制台关联本仓库的 `main` 分支，框架选 Other（其他）。根目录选仓库根目录，使用已提交的 [edgeone.json](edgeone.json)。不需要环境变量。更改设置后，用最新提交重新部署。
 
-## 代码入口
-
-| 位置 | 用途 |
+| 配置项 | 值 |
 | --- | --- |
-| `app/Studio.jsx`、`app/Local.jsx`、`app/vault.mjs` | 启动、旧档迁移、职业隔离与草稿恢复 |
-| `app/Cloud.jsx`、`app/archive.mjs`、`supabase/migrations/` | 可选账号、文件和云档、历史版本 |
-| `app/bank.mjs`、`app/design.mjs`、`app/prep.mjs` | 独立题库、职责词典与追问 |
-| `app/game.mjs`、`app/rounds.mjs`、`app/world.mjs` | 顺序、计时、晋级、事件和薪资预算 |
-| `app/consult.mjs`、`app/converse.mjs`、`app/rubric.mjs` | 最小化上下文、模型响应校验和本机评分 |
-| `app/Hub.jsx`、`api/search.js` | 初筛、备战、成长与公司查询 |
-| `scripts/pages.mjs` | 生成游客版公开构建，包含 GitHub Actions 配置 |
+| 根目录 | `./` |
+| 输出目录 | `site` |
+| 安装命令 | `npm ci --prefix reader --ignore-scripts --no-audit --no-fund` |
+| 构建命令 | `node prepare-site.mjs` |
+| Node.js | 22 或 24 |
 
-不要提交个人简历、截图、导出的 JSON、真实环境变量、密码或密钥。不要把源码推送到公开的游客版仓库。
+项目已经编译。发布入口是 `site/index.html`，它通过 `./assets/` 读取同目录下的脚本和样式。根目录的 `index.html` 仅在误发布整个仓库时跳到 `./site/`。请勿把 `site/index.html` 单独复制到仓库根目录，也不要手改带哈希的文件名。
 
-- 识别使用 [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) 的中文模型，通过 [Guten OCR 模型包](https://github.com/gutenye/ocr) 加载，并采用 [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) 和 [PDF.js](https://github.com/mozilla/pdf.js)。上海地铁站点见[数据快照来源](https://github.com/madneal/subway-shanghai/blob/master/src/data/raw/amap-draw.json)。线路变化以实际运营为准。插图信息见 ARTWORK.md。
+构建脚本核对首页引用，并按 `reader/assets.sha256` 校验识别组件，将图片识别和 PDF 阅读所需文件放进 `site/reader/`。保留 `edgeone.json` 中的响应头规则。浏览器要求 `read-image.mjs` 和 `reader/*.mjs` 使用 JavaScript 类型，即使请求成功，返回 `application/octet-stream` 也会阻止解析。
 
-## 题库与评估参考
+如需[直接上传静态 ZIP](https://pages.edgeone.ai/zh/document/direct-upload)，在根目录依次运行以上安装和构建命令，再运行 `node prepare-site.mjs --direct`，压缩 `site/` **里面的文件**。此模式将仅含响应头的配置放进输出目录。请确保 ZIP 第一层包含 `index.html`、`assets/`、`reader/` 和 `edgeone.json`。请勿上传整个 Git 仓库或 `node_modules/`。
 
-题目和追问按练习情境编写。服务台、反问及谈薪参考[帮助台面试问题](https://www.indeed.com/career-advice/interviewing/help-desk-interview-questions)、[北师大求职面试资料](https://career.bnuzh.edu.cn/web/index/article-detail?id=189)、[学信网谈薪建议](https://xz.chsi.com.cn/xz/zyts/202311/20231113/2293165054.html)及[伯克利大学职业中心](https://www.career.berkeley.edu/find-opportunities/negotiating-offers/negotiate/)。
-
-现场排障和专项训练可对照 [Windows 客户端网络](https://learn.microsoft.com/zh-cn/troubleshoot/windows-client/networking/set-up-your-small-business-network)、[DNS 客户端故障排查](https://learn.microsoft.com/zh-cn/windows-server/networking/dns/troubleshoot/troubleshoot-dns-client)、[Google SRE 事件响应](https://cloud.google.com/blog/products/gcp/incident-management-at-google-adventures-in-sre-land)、[Kubernetes 内存资源](https://kubernetes.io/zh-cn/docs/tasks/configure-pod-container/assign-memory-resource/)、[Prometheus 标签](https://prometheus.io/docs/practices/naming/)和 [Nginx 上游模块](https://nginx.org/en/docs/http/ngx_http_upstream_module.html)。
-打印问题参考 [Microsoft Learn 打印故障排查](https://learn.microsoft.com/zh-cn/troubleshoot/windows-server/printing/troubleshoot-printer-guidance)。浏览器朗读参考 [MDN SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis/speak)。
+验收时从域名根地址打开首页，进入模拟面试后刷新 `/#2`。页面使用哈希路由，无需额外重写。若出现加载提示持续不消失，请确认对应版本的 JS 和 CSS 请求都返回 200，且返回内容与文件类型相符。参考 [EdgeOne 构建指南](https://pages.edgeone.ai/zh/document/build-guide) 和 [配置文件说明](https://pages.edgeone.ai/zh/document/edgeone-json)。
