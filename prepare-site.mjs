@@ -54,4 +54,3 @@ if (process.argv.includes('--direct')) {
   writeFileSync(join(output, 'edgeone.json'), JSON.stringify({ headers }, null, 2) + '\n')
 }
 console.log('Ready to publish site/ with verified JS, CSS and OCR/PDF resources.')
-
